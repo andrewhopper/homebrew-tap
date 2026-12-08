@@ -11,12 +11,13 @@ class Overwatch < Formula
   desc "See your AI agents' activity on a local dashboard (overwatchd, owctl, dashboard)"
   homepage "https://github.com/andrewhopper/streambus"
   url "https://github.com/andrewhopper/streambus.git",
-      revision: "8abbc8903cdfbf64f8421f189e4865a1985ffe8e"
-  version "0.2.0"
+      revision: "387b5ae87ba2035a5cd7a2bccc6b0ab741f10531"
+  version "0.2.1"
   license "MIT"
 
   depends_on "node"
   depends_on "python@3.12"
+  depends_on "valkey"
 
   resource "owctl" do
     url "https://github.com/andrewhopper/open-context-protocol.git",
@@ -34,11 +35,11 @@ class Overwatch < Formula
     venv = libexec/"venv"
     system python3, "-m", "venv", venv
     system venv/"bin/python", "-m", "pip", "install", "--no-cache-dir", "--disable-pip-version-check",
-           "#{buildpath}[cli,node]"
+           "#{buildpath}[cli,node,control]"
 
     # Hook scripts embed a python path: point them at opt/, which survives `brew upgrade`.
     hook_env = { OVERWATCH_PYTHON: opt_libexec/"venv/bin/python" }
-    %w[overwatchd ow-broker ow-broker-hook overwatch-acp streambus streambus-hook streambus-gate].each do |cmd|
+    %w[overwatchd ow-broker ow-broker-hook overwatch-acp overwatch-control streambus streambus-hook streambus-gate].each do |cmd|
       (bin/cmd).write_env_script venv/"bin"/cmd, hook_env
     end
 
@@ -82,9 +83,12 @@ class Overwatch < Formula
       Start watching your agents:
         overwatch-dashboard
 
-      The first run installs overwatchd under launchd and adds the Claude Code, Codex and Kiro hooks
-      at global scope (owctl node install --hooks), starts the dashboard as a brew service, and opens
-      http://127.0.0.1:3456. Open a new Claude Code session to see its events.
+      The first run sets up a local control plane (Valkey on 127.0.0.1:6379, password in
+      ~/.config/overwatch/central), installs overwatchd under launchd phoning home to it live, adds the
+      Claude Code, Codex and Kiro hooks at global scope, starts one brew service that runs Valkey,
+      overwatch-control (:8787) and the console (:3456), and opens http://127.0.0.1:3456.
+      Open a new Claude Code session: its harness, session and events appear live.
+      Already ran the old version? `overwatch-dashboard` re-runs setup once on its own.
 
       Before `brew uninstall overwatch`:
         brew services stop overwatch
