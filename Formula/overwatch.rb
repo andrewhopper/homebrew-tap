@@ -1,0 +1,116 @@
+# Homebrew formula for Overwatch: overwatchd (the node daemon), ow-broker, owctl and the
+# local agent-activity dashboard. Lives in andrewhopper/homebrew-tap as Formula/overwatch.rb.
+#
+# Sources are the private andrewhopper/streambus and andrewhopper/open-context-protocol repos,
+# fetched with git, so the install uses your own GitHub credentials (gh auth setup-git, the
+# osxkeychain helper, or an SSH insteadOf rule). Nothing private is copied into this tap.
+#
+#   brew install andrewhopper/tap/overwatch
+#   overwatch-dashboard        # installs overwatchd + hooks on first run, opens http://127.0.0.1:3456
+class Overwatch < Formula
+  desc "See your AI agents' activity on a local dashboard (overwatchd, owctl, dashboard)"
+  homepage "https://github.com/andrewhopper/streambus"
+  # TODO: after andrewhopper/streambus#29 merges, pin the merge commit and drop `branch:`
+  url "https://github.com/andrewhopper/streambus.git",
+      branch:   "claude/project-thread-0lipaf",
+      revision: "40b80faca5129143ffb2c95435213be3a5a3ecf7"
+  version "0.2.0"
+  license "MIT"
+
+  depends_on "node"
+  depends_on "python@3.12"
+
+  resource "owctl" do
+    url "https://github.com/andrewhopper/open-context-protocol.git",
+        revision: "770b4be835c8597714c8a2bc38c964e118313dc3"
+  end
+
+  def python3
+    Formula["python@3.12"].opt_bin/"python3.12"
+  end
+
+  def install
+    npm_cache = "--cache=#{HOMEBREW_CACHE}/npm_cache"
+
+    # 1. overwatchd, ow-broker and the hook entry points, in a private virtualenv
+    venv = libexec/"venv"
+    system python3, "-m", "venv", venv
+    system venv/"bin/python", "-m", "pip", "install", "--no-cache-dir", "--disable-pip-version-check",
+           "#{buildpath}[cli,node]"
+
+    # Hook scripts embed a python path: point them at opt/, which survives `brew upgrade`.
+    hook_env = { OVERWATCH_PYTHON: opt_libexec/"venv/bin/python" }
+    %w[overwatchd ow-broker ow-broker-hook overwatch-acp streambus streambus-hook streambus-gate].each do |cmd|
+      (bin/cmd).write_env_script venv/"bin"/cmd, hook_env
+    end
+
+    # 2. the dashboard, prebuilt: dist/ (the SPA) + dist-server/overwatch-dashboard.mjs (Node only)
+    cd "viewer" do
+      system "npm", "ci", "--no-audit", "--no-fund", npm_cache
+      system "npm", "run", "build:standalone"
+      (pkgshare/"dashboard").install "dist", "dist-server"
+    end
+
+    # 3. owctl (open-context-protocol CLI), built and pruned to its runtime deps
+    resource("owctl").stage do
+      cd "cli" do
+        system "npm", "ci", "--no-audit", "--no-fund", npm_cache
+        system "npm", "run", "build"
+        system "npm", "prune", "--omit=dev", "--no-audit", "--no-fund", npm_cache
+        (libexec/"owctl").install Dir["*"]
+      end
+    end
+    node_path = { PATH: "#{Formula["node"].opt_bin}:$PATH" }
+    %w[owctl ow].each { |cmd| (bin/cmd).write_env_script libexec/"owctl/bin/overwatch.js", node_path }
+
+    # 4. the one command: set up, start the dashboard service, open it
+    libexec.install "packaging/homebrew/overwatch-dashboard"
+    (bin/"overwatch-dashboard").write_env_script libexec/"overwatch-dashboard",
+      OVERWATCH_DASHBOARD_JS: opt_pkgshare/"dashboard/dist-server/overwatch-dashboard.mjs",
+      OVERWATCH_NODE:         Formula["node"].opt_bin/"node",
+      OVERWATCH_BIN:          opt_bin/"ow-broker",
+      STREAMBUS_BIN:          opt_bin/"streambus"
+  end
+
+  service do
+    run [opt_bin/"overwatch-dashboard", "serve"]
+    keep_alive true
+    log_path var/"log/overwatch-dashboard.log"
+    error_log_path var/"log/overwatch-dashboard.log"
+  end
+
+  def caveats
+    <<~EOS
+      Start watching your agents:
+        overwatch-dashboard
+
+      The first run installs overwatchd under launchd and adds the Claude Code, Codex and Kiro hooks
+      at global scope (owctl node install --hooks), starts the dashboard as a brew service, and opens
+      http://127.0.0.1:3456. Open a new Claude Code session to see its events.
+
+      Before `brew uninstall overwatch`:
+        brew services stop overwatch
+        owctl node uninstall
+        ow-broker install uninstall --all --scope global
+    EOS
+  end
+
+  test do
+    assert_match "Usage", shell_output("#{bin}/ow-broker --help")
+    assert_match "owctl", shell_output("#{bin}/owctl --help")
+    assert_path_exists pkgshare/"dashboard/dist/index.html"
+
+    port = free_port
+    ENV["OVERWATCH_DASHBOARD_PORT"] = port.to_s
+    ENV["OVERWATCH_HOME"] = (testpath/"ow").to_s
+    pid = spawn bin/"overwatch-dashboard", "serve"
+    begin
+      sleep 3
+      assert_match "label", shell_output("curl -fsS http://127.0.0.1:#{port}/api/status")
+      assert_match "<html", shell_output("curl -fsS http://127.0.0.1:#{port}/")
+    ensure
+      Process.kill("TERM", pid)
+      Process.wait(pid)
+    end
+  end
+end
