@@ -25,7 +25,7 @@ class Overwatch < Formula
   end
 
   def python3
-    Formula["python@3.12"].opt_bin/"python3.12"
+    formula_opt_bin("python@3.12")/"python3.12"
   end
 
   def install
@@ -62,7 +62,7 @@ class Overwatch < Formula
         (libexec/"owctl").install Dir["*"]
       end
     end
-    node_path = { PATH: "#{Formula["node"].opt_bin}:$PATH" }
+    node_path = { PATH: "#{formula_opt_bin("node")}:$PATH" }
     %w[owctl ow].each { |cmd| (bin/cmd).write_env_script libexec/"owctl/bin/overwatch.js", node_path }
 
     # 4. the one command: set up, start the dashboard service, open it
@@ -70,7 +70,7 @@ class Overwatch < Formula
     (bin/"overwatch-dashboard").write_env_script libexec/"overwatch-dashboard",
       OVERWATCH_PYTHON:       opt_libexec/"venv/bin/python",
       OVERWATCH_DASHBOARD_JS: opt_pkgshare/"dashboard/dist-server/overwatch-dashboard.mjs",
-      OVERWATCH_NODE:         Formula["node"].opt_bin/"node",
+      OVERWATCH_NODE:         formula_opt_bin("node")/"node",
       OVERWATCH_BIN:          opt_bin/"ow-broker",
       STREAMBUS_BIN:          opt_bin/"streambus"
   end
