@@ -11,7 +11,7 @@ class Overwatch < Formula
   desc "See your AI agents' activity on a local dashboard (overwatchd, owctl, dashboard)"
   homepage "https://github.com/andrewhopper/streambus"
   url "https://github.com/andrewhopper/streambus.git",
-      revision: "387b5ae87ba2035a5cd7a2bccc6b0ab741f10531"
+      revision: "52ba4cc4215d41dea9e5b4f0119ffbc0196d691f"
   version "0.3.0"
   license "MIT"
 
