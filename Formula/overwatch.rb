@@ -13,7 +13,7 @@ class Overwatch < Formula
   # TODO: after andrewhopper/streambus#29 merges, pin the merge commit and drop `branch:`
   url "https://github.com/andrewhopper/streambus.git",
       branch:   "claude/project-thread-0lipaf",
-      revision: "40b80faca5129143ffb2c95435213be3a5a3ecf7"
+      revision: "9fe6e85980c304c48a0850ad5ba1a77124b39354"
   version "0.2.0"
   license "MIT"
 
