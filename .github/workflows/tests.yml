@@ -12,6 +12,6 @@ jobs:
   overwatch:
     runs-on: macos-latest
     steps:
-      - uses: Homebrew/actions/setup-homebrew@master
+      - uses: Homebrew/actions/setup-homebrew@main
       - run: brew style --formula andrewhopper/tap/overwatch
       - run: brew audit --formula --strict andrewhopper/tap/overwatch
