@@ -12,7 +12,7 @@ class Overwatch < Formula
   homepage "https://github.com/andrewhopper/streambus"
   url "https://github.com/andrewhopper/streambus.git",
       revision: "387b5ae87ba2035a5cd7a2bccc6b0ab741f10531"
-  version "0.2.1"
+  version "0.3.0"
   license "MIT"
 
   depends_on "node"
@@ -65,6 +65,7 @@ class Overwatch < Formula
     # 4. the one command: set up, start the dashboard service, open it
     libexec.install "packaging/homebrew/overwatch-dashboard"
     (bin/"overwatch-dashboard").write_env_script libexec/"overwatch-dashboard",
+      OVERWATCH_PYTHON:       opt_libexec/"venv/bin/python",
       OVERWATCH_DASHBOARD_JS: opt_pkgshare/"dashboard/dist-server/overwatch-dashboard.mjs",
       OVERWATCH_NODE:         Formula["node"].opt_bin/"node",
       OVERWATCH_BIN:          opt_bin/"ow-broker",
