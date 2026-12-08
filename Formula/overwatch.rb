@@ -25,7 +25,7 @@ class Overwatch < Formula
   end
 
   def python3
-    Formula["python@3.12"].opt_bin/"python3.12"
+    formula_opt_bin("python@3.12")/"python3.12"
   end
 
   def install
@@ -39,7 +39,10 @@ class Overwatch < Formula
 
     # Hook scripts embed a python path: point them at opt/, which survives `brew upgrade`.
     hook_env = { OVERWATCH_PYTHON: opt_libexec/"venv/bin/python" }
-    %w[overwatchd ow-broker ow-broker-hook overwatch-acp overwatch-control streambus streambus-hook streambus-gate].each do |cmd|
+    %w[
+      overwatchd ow-broker ow-broker-hook overwatch-acp overwatch-control
+      streambus streambus-hook streambus-gate
+    ].each do |cmd|
       (bin/cmd).write_env_script venv/"bin"/cmd, hook_env
     end
 
@@ -59,7 +62,7 @@ class Overwatch < Formula
         (libexec/"owctl").install Dir["*"]
       end
     end
-    node_path = { PATH: "#{Formula["node"].opt_bin}:$PATH" }
+    node_path = { PATH: "#{formula_opt_bin("node")}:$PATH" }
     %w[owctl ow].each { |cmd| (bin/cmd).write_env_script libexec/"owctl/bin/overwatch.js", node_path }
 
     # 4. the one command: set up, start the dashboard service, open it
@@ -67,7 +70,7 @@ class Overwatch < Formula
     (bin/"overwatch-dashboard").write_env_script libexec/"overwatch-dashboard",
       OVERWATCH_PYTHON:       opt_libexec/"venv/bin/python",
       OVERWATCH_DASHBOARD_JS: opt_pkgshare/"dashboard/dist-server/overwatch-dashboard.mjs",
-      OVERWATCH_NODE:         Formula["node"].opt_bin/"node",
+      OVERWATCH_NODE:         formula_opt_bin("node")/"node",
       OVERWATCH_BIN:          opt_bin/"ow-broker",
       STREAMBUS_BIN:          opt_bin/"streambus"
   end
@@ -101,7 +104,13 @@ class Overwatch < Formula
   test do
     assert_match "Usage", shell_output("#{bin}/ow-broker --help")
     assert_match "owctl", shell_output("#{bin}/owctl --help")
+    assert_match "serve", shell_output("#{bin}/overwatch-control --help")
+    assert_match "overwatch-dashboard setup", shell_output("#{bin}/overwatch-dashboard --help")
     assert_path_exists pkgshare/"dashboard/dist/index.html"
+    # the wrapper hands the dashboard the venv python (the Node page's inspector needs it)
+    assert_match "OVERWATCH_PYTHON", (bin/"overwatch-dashboard").read
+    inspect = JSON.parse(shell_output("#{opt_libexec}/venv/bin/python -m overwatch_broker.inspect_node --json"))
+    assert_equal %w[at environments harnesses platform processes runtimes], inspect.keys.sort
 
     port = free_port
     ENV["OVERWATCH_DASHBOARD_PORT"] = port.to_s
@@ -111,6 +120,8 @@ class Overwatch < Formula
       sleep 3
       assert_match "label", shell_output("curl -fsS http://127.0.0.1:#{port}/api/status")
       assert_match "<html", shell_output("curl -fsS http://127.0.0.1:#{port}/")
+      # the Node page's data: fails with "spawnSync python3 ENOENT" if OVERWATCH_PYTHON is lost
+      assert_match "\"runtimes\"", shell_output("curl -fsS --max-time 30 http://127.0.0.1:#{port}/api/inspect")
     ensure
       Process.kill("TERM", pid)
       Process.wait(pid)

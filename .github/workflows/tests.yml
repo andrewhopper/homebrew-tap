@@ -1,0 +1,17 @@
+# File UUID: 6a1f3c8e-4d2b-4e97-b5a0-8c7d2e9f1b34
+# Lint and audit the overwatch formula on every PR. It can't be installed here (it builds from
+# private repos), so its `test do` block runs on install; this catches formula mistakes first.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  overwatch:
+    runs-on: macos-latest
+    steps:
+      - uses: Homebrew/actions/setup-homebrew@main
+      - run: brew style --formula andrewhopper/tap/overwatch
+      - run: brew audit --formula --strict andrewhopper/tap/overwatch
