@@ -67,9 +67,14 @@ class Overwatch < Formula
 
     # 4. the one command: set up, start the dashboard service, open it
     libexec.install "packaging/homebrew/overwatch-dashboard"
+    # PATH: launchd starts the service with /usr/bin:/bin only, and the launcher looks up
+    # valkey-server, overwatch-control and owctl by name.
+    # OVERWATCH_DASHBOARD_JS: the real path, not opt/. The bundle's main guard compares argv[1]
+    # with its own resolved path, so through the opt/ symlink it exits without listening.
     (bin/"overwatch-dashboard").write_env_script libexec/"overwatch-dashboard",
+      PATH:                   "#{HOMEBREW_PREFIX}/bin:$PATH",
       OVERWATCH_PYTHON:       opt_libexec/"venv/bin/python",
-      OVERWATCH_DASHBOARD_JS: opt_pkgshare/"dashboard/dist-server/overwatch-dashboard.mjs",
+      OVERWATCH_DASHBOARD_JS: pkgshare/"dashboard/dist-server/overwatch-dashboard.mjs",
       OVERWATCH_NODE:         formula_opt_bin("node")/"node",
       OVERWATCH_BIN:          opt_bin/"ow-broker",
       STREAMBUS_BIN:          opt_bin/"streambus"
