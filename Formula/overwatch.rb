@@ -2,15 +2,17 @@
 # local agent-activity dashboard. Lives in andrewhopper/homebrew-tap as Formula/overwatch.rb.
 #
 # Sources are the private andrewhopper/streambus and andrewhopper/open-context-protocol repos,
-# fetched with git, so the install uses your own GitHub credentials (gh auth setup-git, the
-# osxkeychain helper, or an SSH insteadOf rule). Nothing private is copied into this tap.
+# cloned over SSH with your own GitHub key, so only accounts with access can install it. Homebrew
+# can't prompt during a download: the key must be loaded in your ssh-agent (macOS keychain:
+# `ssh-add --apple-use-keychain ~/.ssh/id_ed25519`) and github.com must be in ~/.ssh/known_hosts
+# (`ssh -T git@github.com` once). Nothing private is copied into this tap.
 #
 #   brew install andrewhopper/tap/overwatch
 #   overwatch-dashboard        # installs overwatchd + hooks on first run, opens http://127.0.0.1:3456
 class Overwatch < Formula
   desc "See your AI agents' activity on a local dashboard (overwatchd, owctl, dashboard)"
   homepage "https://github.com/andrewhopper/streambus"
-  url "https://github.com/andrewhopper/streambus.git",
+  url "ssh://git@github.com/andrewhopper/streambus.git",
       revision: "52ba4cc4215d41dea9e5b4f0119ffbc0196d691f"
   version "0.3.0"
   license "MIT"
@@ -20,7 +22,7 @@ class Overwatch < Formula
   depends_on "valkey"
 
   resource "owctl" do
-    url "https://github.com/andrewhopper/open-context-protocol.git",
+    url "ssh://git@github.com/andrewhopper/open-context-protocol.git",
         revision: "770b4be835c8597714c8a2bc38c964e118313dc3"
   end
 
