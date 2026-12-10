@@ -35,7 +35,7 @@ class Overwatch < Formula
     venv = libexec/"venv"
     system python3, "-m", "venv", venv
     system venv/"bin/python", "-m", "pip", "install", "--no-cache-dir", "--disable-pip-version-check",
-           "#{buildpath}[cli,node,control]"
+           "#{buildpath}[cli,node,control,ws]"
 
     # Hook scripts embed a python path: point them at opt/, which survives `brew upgrade`.
     hook_env = { OVERWATCH_PYTHON: opt_libexec/"venv/bin/python" }
