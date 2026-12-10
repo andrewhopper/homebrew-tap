@@ -1,7 +1,7 @@
 # Homebrew formula for Overwatch: overwatchd (the node daemon), ow-broker, owctl and the
 # local agent-activity dashboard. Lives in andrewhopper/homebrew-tap as Formula/overwatch.rb.
 #
-# Sources are the private andrewhopper/streambus and andrewhopper/open-context-protocol repos,
+# Sources are the private andrewhopper/overwatch and andrewhopper/open-context-protocol repos,
 # fetched with git, so the install uses your own GitHub credentials (gh auth setup-git, the
 # osxkeychain helper, or an SSH insteadOf rule). Nothing private is copied into this tap.
 #
@@ -9,10 +9,10 @@
 #   overwatch-dashboard        # installs overwatchd + hooks on first run, opens http://127.0.0.1:3456
 class Overwatch < Formula
   desc "See your AI agents' activity on a local dashboard (overwatchd, owctl, dashboard)"
-  homepage "https://github.com/andrewhopper/streambus"
-  url "https://github.com/andrewhopper/streambus.git",
-      revision: "84f11ccb2d68df8f3fef31f7704e5e6f85fd918b"
-  version "0.3.1"
+  homepage "https://github.com/andrewhopper/overwatch"
+  url "https://github.com/andrewhopper/overwatch.git",
+      revision: "15567c7ae17ca67176e08f10a52a737fe3385174"
+  version "0.4.0"
   license "MIT"
 
   depends_on "node"
@@ -21,7 +21,7 @@ class Overwatch < Formula
 
   resource "owctl" do
     url "https://github.com/andrewhopper/open-context-protocol.git",
-        revision: "770b4be835c8597714c8a2bc38c964e118313dc3"
+        revision: "24b3d75f182ecf92dc73e151b95a294019dfaf33"
   end
 
   def python3
@@ -40,8 +40,7 @@ class Overwatch < Formula
     # Hook scripts embed a python path: point them at opt/, which survives `brew upgrade`.
     hook_env = { OVERWATCH_PYTHON: opt_libexec/"venv/bin/python" }
     %w[
-      overwatchd ow-broker ow-broker-hook overwatch-acp overwatch-control
-      streambus streambus-hook streambus-gate
+      overwatchd ow-broker ow-broker-hook ow-broker-gate overwatch-acp overwatch-control
     ].each do |cmd|
       (bin/cmd).write_env_script venv/"bin"/cmd, hook_env
     end
@@ -71,8 +70,7 @@ class Overwatch < Formula
       OVERWATCH_PYTHON:       opt_libexec/"venv/bin/python",
       OVERWATCH_DASHBOARD_JS: opt_pkgshare/"dashboard/dist-server/overwatch-dashboard.mjs",
       OVERWATCH_NODE:         formula_opt_bin("node")/"node",
-      OVERWATCH_BIN:          opt_bin/"ow-broker",
-      STREAMBUS_BIN:          opt_bin/"streambus"
+      OVERWATCH_BIN:          opt_bin/"ow-broker"
   end
 
   service do
