@@ -11,8 +11,8 @@ class Overwatch < Formula
   desc "See your AI agents' activity on a local dashboard (overwatchd, owctl, dashboard)"
   homepage "https://github.com/andrewhopper/overwatch"
   url "https://github.com/andrewhopper/overwatch.git",
-      revision: "15567c7ae17ca67176e08f10a52a737fe3385174"
-  version "0.4.0"
+      revision: "8f2991c00680a7aa35fb5ea39642ff365a948961"
+  version "0.4.1"
   license "MIT"
 
   depends_on "node"
